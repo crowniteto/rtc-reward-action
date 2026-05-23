@@ -1,0 +1,54 @@
+name: 'RTC Reward Action'
+description: 'Automatically award RTC tokens when a pull request is merged'
+author: 'Crow <crowniteto>'
+branding:
+  icon: 'gift'
+  color: 'green'
+
+inputs:
+  node-url:
+    description: 'RustChain node URL (e.g. https://rustchain.org)'
+    required: true
+    default: 'https://rustchain.org'
+  amount:
+    description: 'RTC amount to award per merged PR'
+    required: true
+    default: '5'
+  wallet-from:
+    description: 'Source wallet name or address for sending RTC'
+    required: true
+  admin-key:
+    description: 'Admin key for authorizing the transfer (use secrets)'
+    required: true
+  wallet-field:
+    description: 'Field name in PR body or file to read contributor wallet from'
+    required: false
+    default: 'RTC Wallet'
+  wallet-file:
+    description: 'Path to .rtc-wallet file in the repo (alternative to PR body)'
+    required: false
+    default: '.rtc-wallet'
+  dry-run:
+    description: 'If true, simulate the reward without sending (for testing)'
+    required: false
+    default: 'false'
+  comment-reward:
+    description: 'Post a comment on the PR confirming the reward'
+    required: false
+    default: 'true'
+  github-token:
+    description: 'GitHub token for posting comments (use secrets.GITHUB_TOKEN)'
+    required: false
+    default: '${{ github.token }}'
+
+outputs:
+  wallet-to:
+    description: 'The contributor wallet address that received the reward'
+  tx-hash:
+    description: 'The transaction hash of the RTC transfer'
+  amount-sent:
+    description: 'The amount of RTC sent'
+
+runs:
+  using: 'node20'
+  main: 'dist/index.js'

@@ -1,0 +1,22 @@
+name: RTC Reward on Merge
+
+on:
+  pull_request:
+    types: [closed]
+
+jobs:
+  reward:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Award RTC
+        uses: crowniteto/rtc-reward-action@v1
+        with:
+          node-url: https://rustchain.org
+          amount: 5
+          wallet-from: project-fund
+          admin-key: ${{ secrets.RTC_ADMIN_KEY }}
+          dry-run: false
+          comment-reward: true
+          github-token: ${{ secrets.GITHUB_TOKEN }}
