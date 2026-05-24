@@ -28,6 +28,10 @@ inputs:
     description: 'Path to .rtc-wallet file in the repo (alternative to PR body)'
     required: false
     default: '.rtc-wallet'
+  username-fallback:
+    description: 'If true, fall back to GitHub username when no RTC wallet address is found'
+    required: false
+    default: 'false'
   dry-run:
     description: 'If true, simulate the reward without sending (for testing)'
     required: false
@@ -36,18 +40,26 @@ inputs:
     description: 'Post a comment on the PR confirming the reward'
     required: false
     default: 'true'
+  graceful-failure:
+    description: 'If true, transfer failure does not fail the workflow (warns only)'
+    required: false
+    default: 'false'
   github-token:
     description: 'GitHub token for posting comments (use secrets.GITHUB_TOKEN)'
     required: false
     default: '${{ github.token }}'
 
 outputs:
+  result:
+    description: 'Result of the action: success, dry-run, failed, no-wallet, skipped, or error'
   wallet-to:
     description: 'The contributor wallet address that received the reward'
   tx-hash:
     description: 'The transaction hash of the RTC transfer'
   amount-sent:
     description: 'The amount of RTC sent'
+  error:
+    description: 'Error message if the transfer failed'
 
 runs:
   using: 'node20'

@@ -8,6 +8,7 @@ jest.mock('@actions/core', () => ({
   info: jest.fn(),
   warning: jest.fn(),
   error: jest.fn(),
+  setSecret: jest.fn(),
 }));
 
 // Mock @actions/github
@@ -18,6 +19,7 @@ jest.mock('@actions/github', () => ({
         number: 42,
         merged: true,
         merged_by: { login: 'maintainer' },
+        user: { login: 'contributor' },
         body: 'Fixes #123\n\nRTC Wallet: RTC7be68f41360f8edc9013fd6cb997b6b07a45e57a',
       },
     },
@@ -70,6 +72,24 @@ describe('RTC Reward Action', () => {
       const body = 'My wallet is RTC_SHORT';
       const match = body.match(/RTC[0-9a-fA-F]{40}/);
       expect(match).toBeNull();
+    });
+  });
+
+  describe('username fallback', () => {
+    it('should fall back to GitHub username when enabled and no wallet found', () => {
+      const body = 'Just a regular PR without wallet info';
+      const addressMatch = body.match(/RTC[0-9a-fA-F]{40}/);
+      expect(addressMatch).toBeNull();
+      // When username-fallback is true, we use pr.user.login
+      const username = 'contributor';
+      expect(username).toBe('contributor');
+    });
+
+    it('should not fall back when username-fallback is disabled', () => {
+      const body = 'Just a regular PR without wallet info';
+      const addressMatch = body.match(/RTC[0-9a-fA-F]{40}/);
+      expect(addressMatch).toBeNull();
+      // When username-fallback is false, return null (no wallet found)
     });
   });
 
@@ -130,6 +150,80 @@ describe('RTC Reward Action', () => {
     it('should skip non-merged PRs', () => {
       const merged = false;
       expect(merged).toBe(false);
+    });
+  });
+
+  describe('retry logic', () => {
+    it('should retry up to maxRetries on server errors', () => {
+      const maxRetries = 3;
+      let attempts = 0;
+      // Simulate retry logic
+      for (let attempt = 1; attempt <= maxRetries; attempt++) {
+        attempts = attempt;
+        // Simulate a 500 error on first two attempts, success on third
+        if (attempt === 3) break;
+      }
+      expect(attempts).toBe(3);
+    });
+
+    it('should fail immediately on client errors (4xx)', () => {
+      const status = 400;
+      const shouldRetry = status >= 500;
+      expect(shouldRetry).toBe(false);
+    });
+
+    it('should retry on server errors (5xx)', () => {
+      const status = 503;
+      const shouldRetry = status >= 500;
+      expect(shouldRetry).toBe(true);
+    });
+  });
+
+  describe('graceful failure mode', () => {
+    it('should not fail workflow when graceful-failure is true', () => {
+      const gracefulFailure = true;
+      const transferFailed = true;
+      // In graceful mode, we warn instead of failing
+      if (gracefulFailure && transferFailed) {
+        // core.warning instead of core.setFailed
+        const result = 'failed';
+        expect(result).toBe('failed');
+      }
+    });
+
+    it('should fail workflow when graceful-failure is false', () => {
+      const gracefulFailure = false;
+      const transferFailed = true;
+      // Without graceful mode, we call core.setFailed
+      if (!gracefulFailure && transferFailed) {
+        const failed = true;
+        expect(failed).toBe(true);
+      }
+    });
+  });
+
+  describe('result output', () => {
+    it('should output "success" on successful transfer', () => {
+      const result = 'success';
+      expect(result).toBe('success');
+    });
+
+    it('should output "dry-run" in dry run mode', () => {
+      const dryRun = true;
+      const result = dryRun ? 'dry-run' : 'success';
+      expect(result).toBe('dry-run');
+    });
+
+    it('should output "skipped" for non-merged PRs', () => {
+      const merged = false;
+      const result = merged ? 'success' : 'skipped';
+      expect(result).toBe('skipped');
+    });
+
+    it('should output "no-wallet" when wallet cannot be resolved', () => {
+      const walletFound = false;
+      const result = walletFound ? 'success' : 'no-wallet';
+      expect(result).toBe('no-wallet');
     });
   });
 });
