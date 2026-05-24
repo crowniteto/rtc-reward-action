@@ -17,6 +17,6 @@ jobs:
           amount: 5
           wallet-from: project-fund
           admin-key: ${{ secrets.RTC_ADMIN_KEY }}
-          dry-run: false
+          graceful-failure: true
           comment-reward: true
           github-token: ${{ secrets.GITHUB_TOKEN }}
