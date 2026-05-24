@@ -1,0 +1,42 @@
+name: 'RTC Reward Action'
+description: 'Automatically award RTC tokens when a pull request is merged'
+author: 'croworacle'
+branding:
+  icon: 'gift'
+  color: 'green'
+
+inputs:
+  node-url:
+    description: 'RustChain node URL for submitting transactions'
+    required: true
+    default: 'https://rustchain.org/api'
+  amount:
+    description: 'Amount of RTC to award per merged PR'
+    required: true
+    default: '5'
+  wallet-from:
+    description: 'Source wallet name to send RTC from'
+    required: true
+  admin-key:
+    description: 'Admin key for authorizing the RTC transfer (use secrets)'
+    required: true
+  wallet-field:
+    description: 'JSON field name in PR body or .rtc-wallet file to read contributor wallet'
+    required: false
+    default: 'rtc-wallet'
+  dry-run:
+    description: 'If true, simulate the reward without sending actual RTC'
+    required: false
+    default: 'false'
+  comment-on-pr:
+    description: 'Whether to post a comment on the PR confirming payment'
+    required: false
+    default: 'true'
+  github-token:
+    description: 'GitHub token for posting PR comments'
+    required: false
+    default: '${{ github.token }}'
+
+runs:
+  using: 'node20'
+  main: 'dist/index.js'
